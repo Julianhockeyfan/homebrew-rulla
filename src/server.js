@@ -5,6 +5,7 @@ import { isIP } from 'node:net';
 import { hostname } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { carKey, carScene, carSet, carState } from './car.js';
 import { bracket, isLoopback, lanAddresses } from './client.js';
 import { AppError, invalid } from './errors.js';
 import { acquireLock } from './lock.js';
@@ -39,8 +40,11 @@ function send(res, status, body, headers = {}) {
   res.end(body);
 }
 
-const json = (res, status, data) =>
-  send(res, status, JSON.stringify(data), { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+const json = (res, status, data) => {
+  const body = Buffer.from(JSON.stringify(data));
+  // With a length the answer is not chunked, which the client in the car does not read.
+  send(res, status, body, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'content-length': body.length });
+};
 
 const fail = (res, status, code, message) => json(res, status, { error: { code, message } });
 
@@ -124,6 +128,9 @@ const ROUTES = [
   ['POST', 'sources/hue/pair', async (hub, _, body) => ({ source: await hub.pairSource(body) })],
   ['POST', 'sources', async (hub, _, body) => ({ source: await hub.addSource(body) })],
   ['DELETE', 'sources/:id', async (hub, [id]) => (await hub.removeSource(id), { ok: true })],
+  ['GET', 'car', (hub) => carState(hub)],
+  ['POST', 'car/devices/:id/set', (hub, [id], body) => carSet(hub, id, body)],
+  ['POST', 'car/scenes/:id/run', (hub, [id]) => carScene(hub, id)],
   ['PATCH', 'settings', (hub, _, body) => hub.settings(body)],
 ].map(([method, route, handler]) => ({ method, parts: route.split('/'), handler }));
 
@@ -200,8 +207,18 @@ export async function createServer({
     }
   }
 
+  const bearerOf = (req) => /^Bearer (.+)$/i.exec(req.headers.authorization ?? '')?.[1];
+
+  // Read on each request, so „rulla auto aus“ takes effect at once.
+  async function authorizedCar(req, pathname) {
+    const bearer = bearerOf(req);
+    if (!bearer || (pathname !== '/api/car' && !pathname.startsWith('/api/car/'))) return false;
+    const key = await carKey(configDir);
+    return Boolean(key) && sameKey(bearer, key);
+  }
+
   function authorized(req) {
-    const bearer = /^Bearer (.+)$/i.exec(req.headers.authorization ?? '')?.[1];
+    const bearer = bearerOf(req);
     if (bearer && sameKey(bearer, accessKey)) return true;
     for (const part of (req.headers.cookie ?? '').split(';')) {
       const [name, value] = part.trim().split('=');
@@ -227,7 +244,7 @@ export async function createServer({
           'set-cookie': `${COOKIE}=${accessKey}; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000`,
         });
       }
-      if (!authorized(req)) return fail(res, 401, 'unauthorized', 'Zugangsschlüssel fehlt oder ist falsch.');
+      if (!authorized(req) && !(await authorizedCar(req, pathname))) return fail(res, 401, 'unauthorized', 'Zugangsschlüssel fehlt oder ist falsch.');
     }
     if (!pathname.startsWith('/api/')) {
       if (req.method !== 'GET' && req.method !== 'HEAD') return fail(res, 405, 'method', 'Methode nicht erlaubt.');

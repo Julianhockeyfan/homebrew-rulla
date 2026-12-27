@@ -1,10 +1,47 @@
 <img src="public/brand/wordmark.svg" alt="Rulla" width="260">
 
-Smart Home lokal steuern: im Browser, im Terminal oder in eigenen Worten. Rulla verbindet Home Assistant, Homebridge, Philips Hue und Shelly in einer Oberfläche. Es gibt keine Cloud, kein Konto und keine Fremdpakete.
+Smart Home lokal steuern: auf dem Sensus-Display im Volvo, im Browser, im Terminal oder in eigenen Worten. Rulla verbindet Home Assistant, Homebridge, Philips Hue und Shelly in einer Oberfläche. Es gibt keine Cloud, kein Konto und keine Fremdpakete.
 
 ![Startseite: Kombi vor roter Holzwand, darunter Lampen, Heizung und Rollladen im Wohnzimmer](docs/bilder/zuhause.jpg)
 
-## Installieren
+## Im Volvo (Sensus)
+
+<img src="docs/bilder/sensus-zuhause.jpg" alt="Rulla im Vollbild auf dem Sensus-Display: Szenen, Räume und Lampen" width="280"> <img src="docs/bilder/sensus-start.jpg" alt="Rulla als Kachel auf dem Startbildschirm des Autos mit vier Szenen" width="280">
+
+> **Noch nicht in einem Auto getestet.** Die App lief bisher nur in einem Emulator und am PC. Inoffizielle Software kann das Display dauerhaft beschädigen. Du installierst sie auf eigenes Risiko.
+
+Du brauchst ein Sensus-System IHU 3.2 mit installiertem [Homebrew](https://github.com/aaayd/SPAppstore) und zu Hause einen Rechner, auf dem der Rulla-Server läuft.
+
+1. **Server zu Hause** installieren, siehe unten. Danach fürs Heimnetz öffnen und neu starten:
+   ```sh
+   rulla config host 0.0.0.0
+   ```
+   Fragt Windows nach der Firewall, erlaube private Netzwerke. Gib dem Rechner im Router eine feste Adresse.
+2. **App im Auto:** In Homebrew unter **Repositories**, **Add repository** `Julianhockeyfan/homebrew-rulla` eintragen und Rulla installieren.
+3. **Verbinden:** USB-Stick in den Rechner stecken und den Zugang daraufschreiben, unter Windows zum Beispiel:
+   ```sh
+   rulla auto E:\
+   ```
+   Stick ins Auto stecken und Rulla öffnen. Danach die Datei `Rulla/settings.txt` vom Stick löschen, sie enthält den Schlüssel.
+
+Das Auto muss im selben WLAN sein wie der Server, also zum Beispiel in der Einfahrt stehen. Von unterwegs geht es nicht.
+
+- **Nur im Stand:** Meldet das Auto, dass es fährt, ist die Bedienung gesperrt. Solange es noch nichts gemeldet hat, fragt Rulla nach.
+- **Eigener Schlüssel:** Das Auto kann schalten, heizen, Rollläden und Tore bewegen, abschließen und Szenen starten. Aufschließen kann es nicht, auch nicht über eine Szene. `rulla auto aus` sperrt den Zugang sofort.
+- **Kein Hintergrunddienst:** Die App läuft nur, wenn du sie öffnest.
+
+Startet etwas nicht, steht der Grund im Protokoll unter `\HDD3\homebrew\logs\Rulla\view.log`. Die App liegt in [sensus/](sensus) und steht dort unter der GPL 3.0, siehe [Herkunft](sensus/THIRD-PARTY.md).
+
+## Server installieren
+
+Windows, mit [Node](https://nodejs.org) ab Version 20:
+
+```sh
+npm install -g https://github.com/Julianhockeyfan/homebrew-rulla/releases/latest/download/rulla.tgz
+rulla serve --open
+```
+
+macOS und Linux, mit Homebrew:
 
 ```sh
 brew install Julianhockeyfan/rulla/rulla
@@ -13,7 +50,7 @@ brew services start rulla
 
 Dann <http://127.0.0.1:4663> öffnen. Beim ersten Start siehst du ein Beispielhaus. Es verschwindet, sobald du unter **Anschlüsse** dein erstes System verbindest.
 
-Ohne Homebrew, mit Node ab Version 20: `node bin/rulla.js serve --open`
+Direkt aus dem Quelltext: `node bin/rulla.js serve --open`
 
 ## Ansichten
 
@@ -60,6 +97,8 @@ Der letzte Befehl zeigt die Adresse mit Zugangsschlüssel. Mit `rulla config hos
 
 Der Release-Workflow testet, packt, veröffentlicht und trägt Adresse und Prüfsumme in die Formel ein.
 
+Für die Sensus-App zusätzlich `Version` und `VersionName` in `sensus/app.conf` erhöhen, `python sensus/build.py release` ausführen und das Ergebnis einchecken. Homebrew im Auto liest `spappstore.json` vom Zweig `main`.
+
 ## Entwickeln
 
-`npm test` führt alle Tests aus. Die Schnittstelle steht in [docs/API.md](docs/API.md), die Gestaltung in [docs/MARKE.md](docs/MARKE.md).
+`npm test` führt alle Tests des Servers aus. Für die Sensus-App: `pip install ziglang PySide6-Essentials unicorn`, dann `python sensus/tests/run.py`. Die Schnittstelle steht in [docs/API.md](docs/API.md), die Gestaltung in [docs/MARKE.md](docs/MARKE.md).

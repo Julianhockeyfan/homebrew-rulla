@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "name": "Rulla",
+  "discoverable": false,
+  "apps": [
+    {
+      "id": "0x000000E6",
+      "name": "Rulla",
+      "version": "1.0.0",
+      "versionCode": 100,
+      "summary": "Dein Zuhause vom Auto aus: Licht, Heizung, Rollläden und Szenen. Braucht den Rulla-Server zu Hause.",
+      "author": "Rulla",
+      "url": "packages/0x000000E6-1.0.0.zip",
+      "size": 77162,
+      "sha256": "f1f03afcf5895a2f4d61ca77696c4b2745d4d22ff253fa5ac3295a8c47c13630",
+      "ihu": [
+        "3.2"
+      ]
+    }
+  ]
+}

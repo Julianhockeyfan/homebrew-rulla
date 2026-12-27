@@ -8,10 +8,14 @@ export const bracket = (host) => (host.includes(':') ? `[${host}]` : host);
 const WILDCARD = ['0.0.0.0', '::'];
 const connectHost = (host) => (host === '0.0.0.0' ? '127.0.0.1' : host === '::' ? '::1' : host);
 
-export function lanAddresses(host) {
+// Docker, virtual machines and VPNs: another device at home does not reach this computer there.
+const VIRTUAL = /^(docker|br-|veth|virbr|vmnet|tun|tap|utun|wg|bridge)|vEthernet|VirtualBox|VMware|WSL|Hyper-V|Tailscale|ZeroTier/i;
+
+export function lanAddresses(host, interfaces = networkInterfaces()) {
   if (!WILDCARD.includes(host)) return [host];
-  const found = Object.values(networkInterfaces())
-    .flat()
+  const found = Object.entries(interfaces)
+    .sort(([a], [b]) => VIRTUAL.test(a) - VIRTUAL.test(b))
+    .flatMap(([, entries]) => entries)
     .filter((entry) => entry && !entry.internal && (entry.family === 'IPv4' || (host === '::' && !/^fe80/i.test(entry.address))))
     .map((entry) => entry.address);
   return found.length ? found : [connectHost(host)];

@@ -1,0 +1,257 @@
+{
+ "home": "Mein Zuhause",
+ "demo": true,
+ "devices": [
+  {
+   "id": "demo:az-lampe",
+   "name": "Schreibtischlampe",
+   "room": "Arbeitszimmer",
+   "type": "light",
+   "state": {
+    "on": false,
+    "brightness": 80,
+    "temp": 5000
+   },
+   "online": true,
+   "dim": true,
+   "waiting": false
+  },
+  {
+   "id": "demo:az-temp",
+   "name": "Temperatur Arbeitszimmer",
+   "room": "Arbeitszimmer",
+   "type": "sensor",
+   "state": {
+    "kind": "temperature",
+    "value": 20.8,
+    "unit": "°C"
+   },
+   "online": true,
+   "dim": false,
+   "waiting": false
+  },
+  {
+   "id": "demo:bad-licht",
+   "name": "Spiegellicht",
+   "room": "Bad",
+   "type": "light",
+   "state": {
+    "on": false,
+    "brightness": 100
+   },
+   "online": true,
+   "dim": true,
+   "waiting": false
+  },
+  {
+   "id": "demo:bad-heizung",
+   "name": "Heizung Bad",
+   "room": "Bad",
+   "type": "climate",
+   "state": {
+    "target": 22,
+    "current": 21.2,
+    "mode": "heat"
+   },
+   "online": true,
+   "dim": false,
+   "waiting": false
+  },
+  {
+   "id": "demo:bad-feuchte",
+   "name": "Luftfeuchtigkeit Bad",
+   "room": "Bad",
+   "type": "sensor",
+   "state": {
+    "kind": "humidity",
+    "value": 54,
+    "unit": "%"
+   },
+   "online": true,
+   "dim": false,
+   "waiting": false
+  },
+  {
+   "id": "demo:flur-licht",
+   "name": "Flurlicht",
+   "room": "Flur",
+   "type": "light",
+   "state": {
+    "on": false,
+    "brightness": 60
+   },
+   "online": true,
+   "dim": true,
+   "waiting": false
+  },
+  {
+   "id": "demo:flur-tuer",
+   "name": "Haustür",
+   "room": "Flur",
+   "type": "lock",
+   "state": {
+    "locked": true
+   },
+   "online": true,
+   "dim": false,
+   "waiting": false
+  },
+  {
+   "id": "demo:flur-bewegung",
+   "name": "Bewegung Flur",
+   "room": "Flur",
+   "type": "sensor",
+   "state": {
+    "kind": "motion",
+    "value": false,
+    "unit": ""
+   },
+   "online": true,
+   "dim": false,
+   "waiting": false
+  },
+  {
+   "id": "demo:ku-licht",
+   "name": "Küchenlicht",
+   "room": "Küche",
+   "type": "light",
+   "state": {
+    "on": true,
+    "brightness": 85,
+    "temp": 4000
+   },
+   "online": true,
+   "dim": true,
+   "waiting": false
+  },
+  {
+   "id": "demo:ku-kaffee",
+   "name": "Kaffeemaschine",
+   "room": "Küche",
+   "type": "switch",
+   "state": {
+    "on": false,
+    "power": 0
+   },
+   "online": true,
+   "dim": false,
+   "waiting": false
+  },
+  {
+   "id": "demo:sz-nacht",
+   "name": "Nachttischlampe",
+   "room": "Schlafzimmer",
+   "type": "light",
+   "state": {
+    "on": false,
+    "brightness": 30,
+    "temp": 2300
+   },
+   "online": true,
+   "dim": true,
+   "waiting": false
+  },
+  {
+   "id": "demo:sz-heizung",
+   "name": "Heizung Schlafzimmer",
+   "room": "Schlafzimmer",
+   "type": "climate",
+   "state": {
+    "target": 18,
+    "current": 18.3,
+    "mode": "heat"
+   },
+   "online": true,
+   "dim": false,
+   "waiting": false
+  },
+  {
+   "id": "demo:sz-rollladen",
+   "name": "Rollladen Schlafzimmer",
+   "room": "Schlafzimmer",
+   "type": "cover",
+   "state": {
+    "position": 30
+   },
+   "online": true,
+   "dim": false,
+   "waiting": false
+  },
+  {
+   "id": "demo:wz-decke",
+   "name": "Deckenlicht",
+   "room": "Wohnzimmer",
+   "type": "light",
+   "state": {
+    "on": false,
+    "brightness": 70,
+    "temp": 2700
+   },
+   "online": true,
+   "dim": true,
+   "waiting": false
+  },
+  {
+   "id": "demo:wz-steh",
+   "name": "Stehlampe",
+   "room": "Wohnzimmer",
+   "type": "light",
+   "state": {
+    "on": true,
+    "brightness": 40,
+    "temp": 2400
+   },
+   "online": true,
+   "dim": true,
+   "waiting": false
+  },
+  {
+   "id": "demo:wz-heizung",
+   "name": "Heizung Wohnzimmer",
+   "room": "Wohnzimmer",
+   "type": "climate",
+   "state": {
+    "target": 21,
+    "current": 20.4,
+    "mode": "heat"
+   },
+   "online": true,
+   "dim": false,
+   "waiting": false
+  },
+  {
+   "id": "demo:wz-rollladen",
+   "name": "Rollladen Wohnzimmer",
+   "room": "Wohnzimmer",
+   "type": "cover",
+   "state": {
+    "position": 100
+   },
+   "online": true,
+   "dim": false,
+   "waiting": false
+  }
+ ],
+ "scenes": [
+  {
+   "id": "demo-morgen",
+   "name": "Guten Morgen",
+   "icon": "sun"
+  },
+  {
+   "id": "demo-film",
+   "name": "Filmabend",
+   "icon": "film"
+  },
+  {
+   "id": "demo-nacht",
+   "name": "Gute Nacht",
+   "icon": "moon"
+  },
+  {
+   "id": "demo-aus",
+   "name": "Alles aus",
+   "icon": "door"
+  }
+ ]
+}

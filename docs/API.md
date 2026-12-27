@@ -69,6 +69,22 @@ Zugangsdaten verlassen den Server nie, auch nicht maskiert.
 Quellen: `homeassistant` (url, token), `homebridge` (url, username, password; Config UI X),
 `hue` (url, token; v1-API), `shelly` (url; Gen1 und Gen2+). Verbindung wird vor dem Speichern geprüft.
 
+### Für das Auto
+
+| Methode | Pfad | Body | Antwort |
+|---|---|---|---|
+| GET | /api/car | | CarState |
+| POST | /api/car/devices/:id/set | patch | CarState |
+| POST | /api/car/scenes/:id/run | | CarState |
+
+```
+CarState { late, home, demo, devices: [{ id, name, room, type, state, online, dim, waiting }], scenes: [{ id, name, icon }] }
+```
+
+Höchstens 200 Geräte, Sensoren fallen zuerst weg. Aufschließen wird mit 403 `car_unlock` abgelehnt, Szenen mit
+einer solchen Aktion fehlen in der Liste. Ein POST antwortet nach spätestens 1 s mit dem Stand von dann.
+Scheitert er erst danach, steht das eine Minute lang in `late: { at, text }`, sonst ist `late` null.
+
 ## SSE
 
 - `event: state`, data = State. Beim Verbinden und nach strukturellen Änderungen.
@@ -81,3 +97,5 @@ Quellen: `homeassistant` (url, token), `homebridge` (url, username, password; Co
 Standardmäßig nur 127.0.0.1. Anfragen mit fremdem `Host` oder fremdem `Origin` werden mit 403 abgewiesen.
 Bei `--host` ungleich Loopback ist ein Zugangsschlüssel Pflicht: einmal `/?key=…` öffnen setzt ein
 HttpOnly-Cookie (SameSite=Strict), alternativ `Authorization: Bearer …`.
+
+`rulla auto` legt einen zweiten Schlüssel an, der nur für `/api/car` gilt. `rulla auto aus` löscht ihn, das wirkt sofort.

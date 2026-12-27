@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 import { spawn } from 'node:child_process';
+import { mkdir, stat, writeFile } from 'node:fs/promises';
 import { isIP } from 'node:net';
+import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { dropCarKey, ensureCarKey } from '../src/car.js';
 import { bracket, discover, isLoopback, lanAddresses, localServer } from '../src/client.js';
 import { createServer, VERSION } from '../src/server.js';
 import { ensureKey, updateServerSettings } from '../src/settings.js';
@@ -21,6 +24,8 @@ Verwendung:
   rulla config host <Adresse>                             Dauerhaft lauschen auf (z. B. 0.0.0.0)
   rulla config port <n>                                   Dauerhafter Port
   rulla key                                               Adressen mit Zugangsschlüssel anzeigen
+  rulla auto <USB-Stick>                                  Zugang für die Volvo-App auf den Stick schreiben
+  rulla auto aus                                          Zugang des Autos sperren
   rulla --version | --help
 
 Umgebung: RULLA_URL, RULLA_KEY (sonst aus der lokalen Konfiguration), RULLA_CONFIG_DIR`;
@@ -29,11 +34,11 @@ class CliError extends Error {}
 
 let connection;
 
-async function api(path, body) {
+async function api(route, body) {
   const { url, key } = await (connection ??= discover(defaultConfigDir()));
   let response;
   try {
-    response = await fetch(`${url}${path}`, {
+    response = await fetch(`${url}${route}`, {
       method: body === undefined ? 'GET' : 'POST',
       headers: {
         ...(body !== undefined && { 'content-type': 'application/json' }),
@@ -175,6 +180,30 @@ const commands = {
     }
     const key = await ensureKey(dir);
     for (const address of lanAddresses(host)) console.log(`http://${bracket(address)}:${port}/?key=${key}`);
+  },
+  async auto([target, ...rest]) {
+    if (!target || rest.length) throw new CliError('Verwendung: rulla auto <Ordner des USB-Sticks> | rulla auto aus');
+    const dir = defaultConfigDir();
+    if (target === 'aus') {
+      await dropCarKey(dir);
+      return console.log('Der Zugang des Autos ist gesperrt.');
+    }
+    const { host, port } = await localServer(dir);
+    if (isLoopback(host)) {
+      throw new CliError('Rulla ist nur auf diesem Rechner erreichbar. Zuerst „rulla config host 0.0.0.0“ ausführen und Rulla neu starten.');
+    }
+    const addresses = lanAddresses(host).filter((address) => isIP(address) === 4 && !isLoopback(address));
+    const more = addresses.splice(4);
+    if (!addresses.length) throw new CliError('Dieser Rechner hat gerade keine IPv4-Adresse im Heimnetz.');
+    if (!(await stat(target).catch(() => null))?.isDirectory()) throw new CliError(`„${target}“ ist kein vorhandener Ordner.`);
+    const folder = path.join(target, 'Rulla');
+    await mkdir(folder, { recursive: true });
+    const lines = [...addresses.map((address) => `address = ${address}`), `port = ${port}`, `key = ${await ensureCarKey(dir)}`];
+    await writeFile(path.join(folder, 'settings.txt'), `${lines.join('\r\n')}\r\n`);
+    console.log(`Geschrieben: ${path.join(folder, 'settings.txt')}`);
+    console.log(`Adresse: ${addresses.join(', ')}, Port ${port}`);
+    if (more.length) console.log(`Nicht aufgenommen, es passen nur vier: ${more.join(', ')}. Fehlt die richtige, trage sie in der Datei ein.`);
+    console.log('Stick ins Auto stecken und Rulla öffnen. Danach die Datei vom Stick löschen: Sie enthält den Schlüssel.');
   },
 };
 
