@@ -8,11 +8,18 @@ import { withFileLock } from './filelock.js';
 
 export const lockFile = (dir) => path.join(dir, 'server.lock');
 
+// undefined: there is no file; null: it holds no usable lock. A file that cannot be read right now is not "no lock": Windows reports EPERM or
+// EBUSY while a file is being replaced, and taking that for a dead lock would delete the winner's.
 const read = async (file) => {
-  try {
-    return JSON.parse(await readFile(file, 'utf8'));
-  } catch {
-    return null;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return JSON.parse(await readFile(file, 'utf8'));
+    } catch (error) {
+      if (error.code === 'ENOENT') return undefined;
+      if (!['EPERM', 'EACCES', 'EBUSY'].includes(error.code)) return null;
+      if (attempt >= 50) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
   }
 };
 
@@ -45,7 +52,7 @@ async function isHeld(record) {
 }
 
 export async function readLiveLock(dir) {
-  const record = await read(lockFile(dir));
+  const record = await read(lockFile(dir)).catch(() => null);
   return (await isHeld(record)) ? record : null;
 }
 
@@ -99,8 +106,14 @@ export async function acquireLock(dir, info = {}) {
       }
       if (attempt > 20) throw new AppError(500, 'lock', `Die Sperrdatei ${file} lässt sich nicht übernehmen.`);
       await withFileLock(`${file}.takeover`, async () => {
-        if (!holder) await new Promise((resolve) => setTimeout(resolve, 100));
-        if (!(await isHeld(await read(file)))) await rm(file, { force: true });
+        let found = await read(file);
+        // Without hard links a new lock is empty for a moment.
+        if (found === null) {
+          await new Promise((resolve) => setTimeout(resolve, 100));
+          found = await read(file);
+        }
+        // Nothing to remove when it is gone: another starter may create it right now.
+        if (found !== undefined && !(await isHeld(found))) await rm(file, { force: true });
       });
     }
   } catch (error) {

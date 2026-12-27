@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
@@ -108,6 +109,7 @@ test('slider drags: one habit, one merged activity, debounced writes', async (t)
   events.push(...text.matchAll(/^event: activity$/gm));
   assert.equal(events.length, 1);
   await until(() => writes.mock.callCount() === 1);
+  await writes.mock.calls[0].result; // called is not yet written
   assert.equal((await saved(app)).habits.events.filter((event) => event.device === 'demo:wz-decke').length, 1);
 
   await app.api('POST', '/api/scenes', { name: 'Neu', icon: 'cup', actions: [{ id: 'demo:wz-decke', patch: { on: true } }] });
@@ -125,6 +127,6 @@ test('store: saveSoon coalesces, and an unread store is never written', async (t
   store.saveSoon(30);
   store.saveSoon(30);
   await assert.rejects(readFile(store.file));
-  await new Promise((resolve) => setTimeout(resolve, 120));
+  await until(() => existsSync(store.file));
   assert.match(await readFile(store.file, 'utf8'), /"X"/);
 });
