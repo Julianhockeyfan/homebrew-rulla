@@ -1,0 +1,24 @@
+{
+  "name": "rulla",
+  "version": "1.0.0",
+  "description": "Lokale Smart-Home-Steuerung",
+  "type": "module",
+  "bin": {
+    "rulla": "bin/rulla.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "public",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "start": "node bin/rulla.js serve",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rulla</title>
+<meta name="description" content="Smart Home lokal steuern">
+<meta name="theme-color" content="#9B2D20">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="manifest" crossorigin="use-credentials" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Zum Inhalt</a>
+<header>
+  <div class="bar">
+    <a class="logo" href="#zuhause" aria-label="Rulla, Startseite">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#1D2024" d="M10 52h12v9H10zM42 52h12v9H42z"/><path fill="#fff" d="M32 3 57 23 60 30V54H4V30L7 23Z"/><path fill="#9B2D20" d="M32 13 47 25H17Z"/><path fill="#FFD23F" stroke="#1D2024" stroke-width="2.5" d="M9 33H22V45H9ZM42 33H55V45H42Z"/><path stroke="#1D2024" stroke-width="2.5" d="M27 35H37M27 39H37M27 43H37"/></svg>
+      <span>Rulla</span>
+    </a>
+    <nav aria-label="Bereiche">
+      <a href="#zuhause">Zuhause</a>
+      <a href="#ablaeufe">Abläufe</a>
+      <a href="#verlauf">Verlauf</a>
+      <a href="#anschluesse">Anschlüsse</a>
+    </nav>
+  </div>
+  <div class="hero" id="hero">
+    <h1 id="home-name">Zuhause</h1>
+    <p id="summary">Verbindung wird aufgebaut …</p>
+    <form id="ask" autocomplete="off">
+      <label class="vh" for="ask-text">Befehl in eigenen Worten</label>
+      <input id="ask-text" name="text" maxlength="300" placeholder="Zum Beispiel: Dimme die Küche auf 30 Prozent" enterkeyhint="send">
+      <button class="gold" type="submit">Ausführen</button>
+    </form>
+    <p id="reply" role="status" aria-live="polite"></p>
+    <div class="scenes" id="scenes" role="group" aria-label="Szenen"></div>
+  </div>
+  <div class="road" id="road" aria-hidden="true">
+    <i class="beam"></i>
+    <svg class="car" viewBox="0 0 330 120">
+      <path fill="#F3EEE2" d="M10 88V46L22 14Q24 8 31 8H186Q193 8 198 13L230 44H304Q314 44 316 54L318 88Z"/>
+      <path fill="#D5CCB8" d="M10 66H317L318 88H10Z"/>
+      <path fill="#2B3A42" d="M24 44 33 17H80V44ZM87 17H134V44H87ZM141 17H184L212 44H141Z"/>
+      <path fill="#54707C" d="M33 17H48L39 44H24ZM100 17H112L103 44H91ZM154 17H166L157 44H145Z"/>
+      <path fill="none" stroke="#A79D86" stroke-width="2" d="M83.5 12V84M137.5 12V84M218 46V84"/>
+      <path fill="#1D2024" d="M4 80H324V90H4ZM92 52H104V55H92ZM146 52H158V55H146ZM40 3H180V6H40ZM52 5H56V9H52ZM164 5H168V9H164Z"/>
+      <path fill="#9B2D20" d="M10 50H17V74H10Z"/>
+      <path class="lamp" d="M302 50H315L317 66H302Z"/>
+      <g fill="#1D2024"><path d="M36 90A28 28 0 0 1 92 90ZM236 90A28 28 0 0 1 292 90Z"/><circle cx="64" cy="94" r="22"/><circle cx="264" cy="94" r="22"/></g>
+      <g fill="#C9CDD1"><circle cx="64" cy="94" r="12"/><circle cx="264" cy="94" r="12"/></g>
+      <g fill="#1D2024"><circle cx="64" cy="94" r="4"/><circle cx="264" cy="94" r="4"/></g>
+    </svg>
+  </div>
+</header>
+<p id="offline" role="alert" hidden>Rulla antwortet nicht. Läuft der Dienst? Neuer Versuch folgt automatisch.</p>
+<main id="main" tabindex="-1"></main>
+<div id="toast" role="alert"></div>
+<noscript><p>Rulla braucht JavaScript.</p></noscript>
+</body>
+</html>

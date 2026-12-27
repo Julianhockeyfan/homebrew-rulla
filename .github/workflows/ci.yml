@@ -1,0 +1,38 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+        node: [20, 24]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test
+  formula:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install from a local tap and run the formula test
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+        run: |
+          npm pack
+          tgz="$(ls rulla-*.tgz)"
+          node scripts/formula.mjs "$tgz" "file://$PWD/$tgz"
+          brew tap-new --no-git local/rulla
+          cp Formula/rulla.rb "$(brew --repository local/rulla)/Formula/"
+          if brew trust --help >/dev/null 2>&1; then brew trust local/rulla; fi
+          brew style local/rulla/rulla
+          brew install --build-from-source local/rulla/rulla
+          brew test local/rulla/rulla
