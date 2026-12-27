@@ -225,11 +225,14 @@ function header() {
 }
 function sceneButtons() {
   $('#scenes').replaceChildren(...S.scenes.map((x) => h('button', { type: 'button', onclick: () => runScene(x) }, x.name)),
-    ...(S.devices.length ? [h('button', { type: 'button', onclick: sceneBox }, 'Neue Szene')] : []));
+    ...(S.devices.length ? [h('button', { type: 'button', onclick: sceneBox }, 'Neue Szene')] : []),
+    ...(alexa() ? [h('button', { type: 'button', onclick: alexaBox }, 'Neuer Alexa-Befehl')] : []));
 }
+const alexa = () => S.sources.find((x) => x.type === 'alexa');
+const echoName = (id) => alexa()?.echoes.find((e) => e.id === id)?.name;
 const runScene = (x) => attempt(async () => {
-  const { failed } = await api('POST', `/scenes/${enc(x.id)}/run`);
-  toast(failed?.length ? `${x.name}: ${failed.map((i) => dev(i)?.name || i).join(', ')} hat nicht reagiert.` : `${x.name} ist eingestellt.`);
+  const { failed, error } = await api('POST', `/scenes/${enc(x.id)}/run`);
+  toast(error ? `${x.name}: ${error}` : failed?.length ? `${x.name}: ${failed.map((i) => dev(i)?.name || i).join(', ')} hat nicht reagiert.` : x.say ? `„${x.say}“ ist an Alexa geschickt.` : `${x.name} ist eingestellt.`);
 });
 
 /* Views */
@@ -294,7 +297,7 @@ function flowView() {
     S.suggestions.map((g) => h('div', { class: 'row' }, h('div', {}, h('h3', {}, g.title), h('p', {}, g.reason)), h('div', { class: 'do' },
       h('button', { class: 'main', onclick: () => attempt(async () => { await api('POST', `/suggestions/${enc(g.id)}/accept`); toast('Ablauf angelegt.'); }) }, 'Übernehmen'),
       h('button', { onclick: () => attempt(() => api('DELETE', `/suggestions/${enc(g.id)}`)) }, 'Nein danke')))))),
-  h('section', { class: 'band page' }, h('div', { class: 'top' }, h('h2', {}, 'Abläufe'), h('button', { class: 'main', disabled: !S.devices.length, onclick: () => flowBox() }, 'Neuer Ablauf')),
+  h('section', { class: 'band page' }, h('div', { class: 'top' }, h('h2', {}, 'Abläufe'), h('button', { class: 'main', disabled: !S.devices.length && !S.scenes.length, onclick: () => flowBox() }, 'Neuer Ablauf')),
     S.automations.map((a) => h('div', { class: 'row' }, h('div', {}, h('h3', {}, a.name),
       h('p', {}, triggerText(a.trigger) + (a.window ? `, nur ${a.window.after} bis ${a.window.before} Uhr` : '')), h('p', {}, actionsText(a.actions)),
       a.lastRun && h('p', {}, `Zuletzt ${when(a.lastRun)}`)),
@@ -302,22 +305,22 @@ function flowView() {
       h('button', { onclick: () => attempt(async () => { const { failed } = await api('POST', `/automations/${enc(a.id)}/run`); toast(failed?.length ? `${failed.length} Geräte haben nicht reagiert.` : `${a.name} ausgeführt.`); }) }, 'Testen'),
       h('button', { onclick: () => flowBox(a) }, 'Bearbeiten')))),
     !S.automations.length && h('p', {}, 'Noch keine Abläufe. Lass zum Beispiel bei Sonnenuntergang die Rollläden schließen.')),
-  h('section', { class: 'band page' }, h('h2', {}, 'Szenen'), S.scenes.map((x) => h('div', { class: 'row' }, h('div', {}, h('h3', {}, x.name), h('p', {}, actionsText(x.actions.map((a) => ({ type: 'device', ...a }))))),
-    h('div', { class: 'do' }, h('button', { onclick: () => runScene(x) }, 'Einstellen'), h('button', { class: 'bad', onclick: async () => { if (await confirmBox(`Szene ${x.name} löschen?`, 'Abläufe, die sie verwenden, überspringen sie dann.', 'Löschen')) attempt(() => api('DELETE', `/scenes/${enc(x.id)}`)); } }, 'Löschen')))),
+  h('section', { class: 'band page' }, h('h2', {}, 'Szenen'), S.scenes.map((x) => h('div', { class: 'row' }, h('div', {}, h('h3', {}, x.name), x.actions.length > 0 && h('p', {}, actionsText(x.actions.map((a) => ({ type: 'device', ...a })))), x.say && h('p', {}, `Sagt ${echoName(x.echo) || 'Alexa'}: „${x.say}“`)),
+    h('div', { class: 'do' }, h('button', { onclick: () => runScene(x) }, x.actions.length ? 'Einstellen' : 'Senden'), h('button', { class: 'bad', onclick: async () => { if (await confirmBox(`Szene ${x.name} löschen?`, 'Abläufe, die sie verwenden, überspringen sie dann.', 'Löschen')) attempt(() => api('DELETE', `/scenes/${enc(x.id)}`)); } }, 'Löschen')))),
     !S.scenes.length && h('p', {}, 'Stelle dein Zuhause ein, wie es dir gefällt, und halte es oben mit „Neue Szene“ fest.'))];
 }
 const ORIGIN = { user: 'von Hand', command: 'per Befehl', automation: 'Ablauf', scene: 'Szene', device: 'am Gerät' };
 const logItem = (a) => h('li', {}, h('time', { datetime: a.at }, when(a.at)), h('span', {}, a.text, ORIGIN[a.origin] && h('span', { class: 'val' }, ` (${ORIGIN[a.origin]})`)));
 const logView = () => [h('section', { class: 'band page' }, h('h2', {}, 'Verlauf'), S.activity.length ? h('ul', { class: 'log' }, S.activity.map(logItem)) : h('p', {}, 'Noch ist nichts passiert.'))];
 
-const KINDS = { homeassistant: 'Home Assistant', homebridge: 'Homebridge', hue: 'Philips Hue', shelly: 'Shelly', demo: 'Beispielhaus' };
+const KINDS = { homeassistant: 'Home Assistant', homebridge: 'Homebridge', hue: 'Philips Hue', shelly: 'Shelly', alexa: 'Alexa', demo: 'Beispielhaus' };
 function sourceView() {
   const real = S.sources.filter((x) => x.type !== 'demo');
   return [h('section', { class: 'band page' }, h('div', { class: 'top' }, h('h2', {}, 'Anschlüsse'), h('button', { class: 'main', onclick: sourceBox }, 'System anschließen')),
     S.demo && h('p', {}, 'Du siehst gerade ein Beispielhaus. Es verschwindet, sobald du dein erstes System anschließt.'),
-    real.map((x) => h('div', { class: 'row' }, h('div', {}, h('h3', {}, x.label || KINDS[x.type]), h('p', {}, x.url),
-      h('p', { class: x.status === 'error' ? 'err' : '' }, x.status === 'ok' ? `Verbunden, ${x.deviceCount} Geräte` : x.status === 'connecting' ? 'Verbindet …' : x.error || 'Nicht erreichbar')),
-    h('div', { class: 'do' }, h('button', { class: 'bad', onclick: async () => { if (await confirmBox(`${x.label || KINDS[x.type]} trennen?`, 'Die Geräte verschwinden aus Rulla. Am System selbst ändert sich nichts.', 'Trennen')) attempt(() => api('DELETE', `/sources/${enc(x.id)}`)); } }, 'Trennen')))),
+    real.map((x) => h('div', { class: 'row' }, h('div', {}, h('h3', {}, x.label || KINDS[x.type]), x.type !== 'alexa' && h('p', {}, x.url),
+      h('p', { class: x.status === 'error' ? 'err' : '' }, x.status === 'ok' ? (x.type === 'alexa' ? `Verbunden: ${x.echoes.map((e) => e.name).join(', ') || 'kein Echo gefunden'}` : `Verbunden, ${x.deviceCount} Geräte`) : x.status === 'connecting' ? 'Verbindet …' : x.error || 'Nicht erreichbar')),
+    h('div', { class: 'do' }, h('button', { class: 'bad', onclick: async () => { if (await confirmBox(`${x.label || KINDS[x.type]} trennen?`, x.type === 'alexa' ? 'Rulla meldet sich bei Amazon ab. Deine Alexa-Befehle bleiben stehen, tun aber nichts, bis du Alexa wieder verbindest.' : 'Die Geräte verschwinden aus Rulla. Am System selbst ändert sich nichts.', 'Trennen')) attempt(() => api('DELETE', `/sources/${enc(x.id)}`)); } }, 'Trennen')))),
     !real.length && !S.demo && h('p', {}, 'Noch kein System angeschlossen.')),
   h('section', { class: 'band page' }, h('h2', {}, 'Zuhause'), h('div', { class: 'row' }, h('div', {}, h('h3', {}, S.home.name),
     h('p', {}, S.home.sunrise ? `Heute Sonnenaufgang ${when(S.home.sunrise)}, Sonnenuntergang ${when(S.home.sunset)}` : 'Heute kein Sonnenauf- oder -untergang')),
@@ -377,6 +380,14 @@ function sceneBox() {
     await api('POST', '/scenes', { name: name.value.trim(), icon: 'spark', actions });
   });
 }
+function alexaBox() {
+  const say = input('text', '', { required: true, maxlength: 200, placeholder: 'Zum Beispiel: Schalte das Gartenlicht ein' });
+  const name = input('text', '', { required: true, maxlength: 40, placeholder: 'Zum Beispiel Gartenlicht' });
+  const echoes = alexa().echoes, echo = select(echoes.map((e) => [e.id, e.name]));
+  dialog('Neuer Alexa-Befehl', [field('Das hört Alexa', say, 'So, wie du es sagen würdest, nur ohne „Alexa“ davor.'), field('Name des Knopfs', name),
+    echoes.length > 1 && field('Echo', echo, 'Dieser Echo führt den Befehl aus und antwortet.')],
+  () => api('POST', '/scenes', { name: name.value.trim(), icon: 'spark', say: say.value.trim(), ...(echo.value && { echo: echo.value }) }));
+}
 function choices(d) {
   if (d.type === 'light') return [['{"on":true}', 'an'], ['{"on":false}', 'aus'], ...(d.caps.includes('brightness') ? [10, 30, 50, 80, 100].map((b) => [JSON.stringify({ on: true, brightness: b }), `${b} %`]) : [])];
   if (d.type === 'switch') return [['{"on":true}', 'an'], ['{"on":false}', 'aus']];
@@ -386,7 +397,7 @@ function choices(d) {
 }
 function actionLine(a) {
   const targets = [...S.scenes.map((x) => ['s|' + x.id, `Szene ${x.name}`]), ...S.devices.filter((d) => draw[d.type]).map((d) => ['d|' + d.id, d.room ? `${d.name}, ${d.room}` : d.name])];
-  const target = select(targets, a ? (a.type === 'scene' ? 's|' : 'd|') + a.id : 'd|' + (S.devices.find((d) => draw[d.type]) || {}).id, { 'aria-label': 'Ziel' });
+  const target = select(targets, a ? (a.type === 'scene' ? 's|' : 'd|') + a.id : (targets.find(([v]) => v.startsWith('d|')) || targets[0])?.[0], { 'aria-label': 'Ziel' });
   let what = h('select', { 'aria-label': 'Aktion' });
   const fill = (patch) => {
     const d = target.value.startsWith('d|') && dev(target.value.slice(2));
@@ -410,7 +421,7 @@ function conditions(d) {
 function flowBox(a) {
   const t = a?.trigger || { type: 'time', at: '07:00', days: [1, 2, 3, 4, 5] };
   const name = input('text', a?.name, { required: true, maxlength: 60, placeholder: 'Zum Beispiel Abendlicht' });
-  const type = select([['time', 'Zu einer Uhrzeit'], ['sun', 'Mit der Sonne'], ['state', 'Wenn ein Gerät etwas meldet']], t.type);
+  const type = select([['time', 'Zu einer Uhrzeit'], ['sun', 'Mit der Sonne'], ...(S.devices.length ? [['state', 'Wenn ein Gerät etwas meldet']] : [])], t.type);
   const at = input('time', t.at || '07:00');
   const days = DAYS.map((d, i) => h('label', {}, h('input', { type: 'checkbox', value: i + 1, ...((t.days || [1, 2, 3, 4, 5]).includes(i + 1) ? { checked: true } : {}) }), d));
   const event = select([['sunset', 'Sonnenuntergang'], ['sunrise', 'Sonnenaufgang']], t.event), offset = input('number', t.offset || 0, { min: -180, max: 180, step: 1 });
@@ -445,20 +456,30 @@ function flowBox(a) {
   }, 'Speichern', a && h('button', { type: 'button', class: 'bad', onclick: async () => { if (await confirmBox(`Ablauf ${a.name} löschen?`, 'Das lässt sich nicht rückgängig machen.', 'Löschen')) attempt(async () => { await api('DELETE', `/automations/${enc(a.id)}`); dlg.close(); }); } }, 'Löschen'));
 }
 function sourceBox() {
-  const type = select(Object.entries(KINDS).filter(([k]) => k !== 'demo'), 'homeassistant'), box = h('div');
-  let url, token, user, pass;
+  const type = select(Object.entries(KINDS).filter(([k]) => k !== 'demo' && !(k === 'alexa' && alexa())), 'homeassistant'), box = h('div');
+  let url, token, user, pass, landing;
   const fill = () => {
     const k = type.value;
+    if (k === 'alexa') return fillAlexa();
     url = input('url', '', { required: true, placeholder: { homeassistant: 'http://homeassistant.local:8123', homebridge: 'http://homebridge.local:8581', hue: 'http://192.168.1.20', shelly: 'http://192.168.1.30' }[k] });
     token = input('password', '', { required: k === 'homeassistant', autocomplete: 'off' }); user = input('text', '', { required: true, autocomplete: 'off' }); pass = input('password', '', { required: true, autocomplete: 'off' });
     box.replaceChildren(field('Adresse', url), ...(k === 'homeassistant' ? [field('Zugriffstoken', token, 'In Home Assistant: Profil, Sicherheit, langlebige Zugriffstoken.')]
       : k === 'homebridge' ? [field('Benutzername', user), field('Passwort', pass, 'Homebridge muss im unsicheren Modus (Insecure Mode) laufen, sonst gibt es keine Geräte frei.')]
         : k === 'hue' ? [h('p', { class: 'f' }, 'Drücke jetzt den runden Knopf auf der Hue Bridge und klicke innerhalb von 30 Sekunden auf Verbinden.')] : []));
   };
+  const fillAlexa = async () => {
+    landing = input('text', '', { required: true, autocomplete: 'off', placeholder: 'https://www.amazon.de/ap/maplanding?…' });
+    const link = h('a', { target: '_blank', rel: 'noreferrer' }, 'Bei Amazon anmelden');
+    box.replaceChildren(h('ol', { class: 'f' }, h('li', {}, link, ' (öffnet einen neuen Tab)'), h('li', {}, 'Danach zeigt Amazon eine leere Seite oder einen Fehler. Das ist richtig so.'), h('li', {}, 'Kopiere dort die ganze Adresse aus der Adresszeile und füge sie hier ein.')),
+      field('Adresse der letzten Seite', landing, 'Sie enthält einen Code, der nur einmal und nur kurz gilt.'),
+      h('p', { class: 'val f' }, 'Dein Passwort gibst du nur bei Amazon ein. Rulla speichert den Zugang zu deinem Alexa-Konto auf diesem Rechner. Amazon bietet das nicht offiziell an, es kann also jederzeit aufhören zu funktionieren.'));
+    try { link.href = (await api('POST', '/sources/alexa/begin')).url; } catch (e) { box.replaceChildren(h('p', { class: 'err' }, e.message)); }
+  };
   type.addEventListener('change', fill); fill();
   dialog('System anschließen', [field('System', type), box, h('p', { class: 'val f' }, 'Zugangsdaten bleiben auf diesem Rechner.')], async () => {
-    const k = type.value, u = url.value.trim();
-    if (k === 'hue') await api('POST', '/sources/hue/pair', { url: u });
+    const k = type.value, u = url?.value.trim();
+    if (k === 'alexa') await api('POST', '/sources/alexa/finish', { address: landing.value.trim() });
+    else if (k === 'hue') await api('POST', '/sources/hue/pair', { url: u });
     else await api('POST', '/sources', { type: k, url: u, ...(k === 'homeassistant' ? { token: token.value.trim() } : k === 'homebridge' ? { username: user.value.trim(), password: pass.value } : {}) });
     toast(`${KINDS[k]} ist verbunden.`);
   }, 'Verbinden');

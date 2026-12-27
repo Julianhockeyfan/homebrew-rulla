@@ -78,16 +78,24 @@ function deviceAction(action, findDevice) {
   return { id, patch: validatePatch(device, action.patch) };
 }
 
-export function validateScene(body, { findDevice }) {
-  object(body, 'Szene', ['name', 'icon', 'actions']);
+// `say` is a sentence for Alexa, `echo` the device that hears it. A scene has actions, a sentence or both.
+export function validateScene(body, { findDevice, findEcho }) {
+  object(body, 'Szene', ['name', 'icon', 'actions', 'say', 'echo']);
   if (!ICONS.includes(body.icon)) throw invalid(`icon muss eines von ${ICONS.join(', ')} sein.`);
-  return {
-    name: string(body.name, 'Name'),
-    icon: body.icon,
-    actions: list(body.actions, 'Aktionen', 100).map((action) =>
+  const out = { name: string(body.name, 'Name'), icon: body.icon, actions: [] };
+  if (body.say !== undefined) {
+    out.say = string(body.say, 'Der Satz für Alexa', 200);
+    if (body.echo !== undefined) {
+      if (!findEcho(body.echo)) throw invalid('Dieser Echo gehört nicht zu deinem Konto.');
+      out.echo = body.echo;
+    }
+  }
+  if (out.say === undefined || body.actions !== undefined) {
+    out.actions = list(body.actions, 'Aktionen', 100).map((action) =>
       deviceAction(object(action, 'Aktion', ['id', 'patch']), findDevice),
-    ),
-  };
+    );
+  }
+  return out;
 }
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -190,6 +198,8 @@ export function validateOverride(body) {
   if (!Object.keys(out).length) throw invalid('Name oder Raum fehlt.');
   return out;
 }
+
+export const validateLogin = (body) => string(object(body, 'Anmeldung', ['address']).address, 'Adresse', 8000);
 
 export function validateSource(body, pairing = false) {
   if (pairing) {

@@ -1,5 +1,5 @@
 import { describeActions } from './describe.js';
-import { clamp, fold } from './util.js';
+import { clamp, fold, sceneUnlocks } from './util.js';
 
 const EXAMPLE = 'Sag zum Beispiel „Licht im Wohnzimmer an“.';
 
@@ -325,7 +325,7 @@ export function parseIntent(input, { devices, scenes = [] }) {
   const command = polite ? text.replace(/^\S+ (du |you )?/, '') : text;
   const scene = matchScene(command, scenes);
   if (scene) {
-    const unlocks = scene.actions.some((action) => action.patch.locked === false);
+    const unlocks = sceneUnlocks(scene);
     if (unlocks) return unsure(`„${scene.name}“ schließt eine Tür auf. Bitte starte die Szene direkt in der App.`);
     return { ok: true, scene: scene.id, actions: scene.actions, reply: `Szene „${scene.name}“ gestartet.` };
   }

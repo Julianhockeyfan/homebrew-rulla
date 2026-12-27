@@ -1,6 +1,6 @@
 <img src="public/brand/wordmark.svg" alt="Rulla" width="260">
 
-Smart Home lokal steuern: auf dem Sensus-Display im Volvo, im Browser, im Terminal oder in eigenen Worten. Rulla verbindet Home Assistant, Homebridge, Philips Hue und Shelly in einer Oberfläche. Es gibt keine Cloud, kein Konto und keine Fremdpakete.
+Smart Home lokal steuern: auf dem Sensus-Display im Volvo, im Browser, im Terminal oder in eigenen Worten. Rulla verbindet Home Assistant, Homebridge, Philips Hue und Shelly in einer Oberfläche. Es gibt keine Rulla-Cloud, kein Rulla-Konto und keine Fremdpakete. Auf Wunsch schickt es auch Befehle an deine Alexa.
 
 ![Startseite: Kombi vor roter Holzwand, darunter Lampen, Heizung und Rollladen im Wohnzimmer](docs/bilder/zuhause.jpg)
 
@@ -74,6 +74,20 @@ rulla ask "Mach das Licht in der Küche aus"
 - **Abläufe:** nach Uhrzeit, Sonnenstand oder Gerätemeldung, auf Wunsch nur in einem Zeitfenster.
 - **Vorschläge:** Schaltest du etwas an mehreren Tagen zur gleichen Zeit, schlägt Rulla einen Ablauf vor.
 - **Szenen:** den aktuellen Zustand festhalten und später wieder einstellen.
+
+## Alexa
+
+Rulla kann einem Echo Sätze schicken, als hättest du sie gesagt. So erreichst du auch Geräte, die nur Alexa kennt, im Browser wie im Auto.
+
+1. **Anschlüsse**, **System anschließen**, **Alexa** wählen und dort bei Amazon anmelden.
+2. Amazon zeigt danach eine leere Seite oder einen Fehler. Kopiere die ganze Adresse dieser Seite und füge sie in Rulla ein.
+3. Mit **Neuer Alexa-Befehl** auf der Startseite einen Satz und einen Namen festlegen. Der Knopf erscheint auch im Auto und lässt sich in Abläufen verwenden.
+
+- **Inoffiziell:** Amazon bietet dafür keine Schnittstelle an. Rulla nutzt den Weg der Alexa-App, das kann jederzeit aufhören zu funktionieren. Mit einem echten Amazon-Konto wurde es noch nicht getestet.
+- **Zugang:** Dein Passwort gibst du nur bei Amazon ein. Rulla speichert einen Schlüssel zu deinem Alexa-Konto in `config.json` auf dem Server. **Trennen** meldet Rulla bei Amazon wieder ab.
+- **Keine Rückmeldung:** Rulla weiß, dass der Satz angekommen ist, aber nicht, was Alexa daraus macht.
+- **Türen:** Sätze wie „öffne die Haustür“ gehen vom Auto aus nicht. Heißt eine Alexa-Routine zum Beispiel „Feierabend“ und schließt auf, kann Rulla das nicht erkennen. Lege dafür keinen Knopf an.
+- Bisher nur für Konten bei amazon.de.
 
 ## Vom Handy aus
 

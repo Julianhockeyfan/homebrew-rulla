@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { EventEmitter } from 'node:events';
+import { beginLogin, codeFrom, finishLogin } from './adapters/alexa.js';
 import { createAdapter, LABELS } from './adapters/index.js';
 import { DemoAdapter, demoAutomations, demoScenes } from './adapters/demo.js';
 import { pairHue } from './adapters/hue.js';
@@ -34,6 +35,7 @@ export class Hub extends EventEmitter {
     this.retries = new Map();
     this.lastSuggestions = '';
     this.closed = false;
+    this.alexaLogin = null;
     this.scheduler = new Scheduler({
       clock: this.clock,
       automations: () => this.data.automations,
@@ -238,9 +240,26 @@ export class Hub extends EventEmitter {
   async runScene(id, origin = 'scene') {
     const scene = this.findScene(id);
     if (!scene) throw notFound('Szene nicht gefunden.');
-    const failed = await this.runActions(scene.actions, 'scene');
+    let error;
+    const [failed] = await Promise.all([
+      this.runActions(scene.actions, 'scene'),
+      scene.say && this.tellAlexa(scene).catch((reason) => {
+        error = reason instanceof AppError ? reason.message : 'Alexa hat den Befehl nicht angenommen.';
+      }),
+    ]);
+    if (error) failed.push('alexa');
     this.log(`Szene „${scene.name}“ ausgeführt${failed.length ? ` (${failed.length} fehlgeschlagen)` : ''}`, origin);
-    return { ok: failed.length === 0, failed };
+    return { ok: failed.length === 0, failed, ...(error && { error }) };
+  }
+
+  alexa() {
+    return [...this.adapters.values()].find((adapter) => adapter.source.type === 'alexa');
+  }
+
+  async tellAlexa({ say, echo }) {
+    const alexa = this.alexa();
+    if (!alexa) throw adapterError('Alexa ist nicht verbunden.');
+    await alexa.say(say, echo);
   }
 
   findAutomation(id) {
@@ -269,10 +288,10 @@ export class Hub extends EventEmitter {
   async command(text) {
     const devices = this.devices();
     const intent = parseIntent(text, { devices, scenes: this.data.scenes });
-    if (!intent.ok || !intent.actions.length) return { ok: intent.ok, reply: intent.reply, actions: [] };
+    if (!intent.ok || (!intent.actions.length && !intent.scene)) return { ok: intent.ok, reply: intent.reply, actions: [] };
     if (intent.scene) {
-      const { failed } = await this.runScene(intent.scene, 'command');
-      const reply = failed.length ? `${intent.reply} ${failed.length} Geräte haben nicht reagiert.` : intent.reply;
+      const { failed, error } = await this.runScene(intent.scene, 'command');
+      const reply = error ? error : failed.length ? `${intent.reply} ${failed.length} Geräte haben nicht reagiert.` : intent.reply;
       return { ok: failed.length === 0, reply, actions: intent.actions };
     }
     const done = [];
@@ -303,7 +322,7 @@ export class Hub extends EventEmitter {
   }
 
   lookups() {
-    return { findDevice: (id) => this.device(id), findScene: (id) => this.findScene(id) };
+    return { findDevice: (id) => this.device(id), findScene: (id) => this.findScene(id), findEcho: (id) => this.alexa()?.echoes.some((echo) => echo.id === id) };
   }
 
   async changed() {
@@ -386,6 +405,7 @@ export class Hub extends EventEmitter {
       status: adapter?.status ?? 'connecting',
       ...(adapter?.status === 'error' && adapter.error && { error: adapter.error }),
       deviceCount: adapter?.map.size ?? 0,
+      ...(source.type === 'alexa' && { echoes: (adapter?.echoes ?? []).map(({ id, name, online }) => ({ id, name, online })) }),
     };
   }
 
@@ -396,11 +416,16 @@ export class Hub extends EventEmitter {
       throw invalid('Diese Quelle ist bereits eingerichtet.');
     }
     const source = { ...input, url, id: newId(input.type), label: LABELS[input.type] };
+    return this.install(source);
+  }
+
+  async install(source) {
     const adapter = createAdapter(source, this.deps);
     try {
       await adapter.connect();
     } catch (error) {
       await adapter.close();
+      await adapter.forget?.().catch(() => {});
       if (error instanceof AppError) throw error;
       throw adapterError('Verbindung fehlgeschlagen.');
     }
@@ -414,6 +439,32 @@ export class Hub extends EventEmitter {
     await this.store.save();
     this.onStructure();
     return this.publicSource(source);
+  }
+
+  noAlexaYet() {
+    if (this.data.sources.some((source) => source.type === 'alexa')) throw invalid('Alexa ist bereits verbunden.');
+  }
+
+  beginAlexa() {
+    this.noAlexaYet();
+    const { login, url } = beginLogin();
+    this.alexaLogin = login;
+    return { url };
+  }
+
+  async finishAlexa(body) {
+    this.noAlexaYet();
+    const code = codeFrom(validate.validateLogin(body));
+    const login = this.alexaLogin;
+    if (!login) throw invalid('Öffne zuerst die Anmeldung bei Amazon.');
+    this.alexaLogin = null; // a code works once
+    try {
+      const token = await finishLogin(login, code, this.deps.fetch);
+      return await this.install({ type: 'alexa', url: 'https://alexa.amazon.de', token, id: newId('alexa'), label: LABELS.alexa });
+    } catch (error) {
+      this.alexaLogin ??= login; // after a network failure the same code may still do
+      throw error;
+    }
   }
 
   async pairSource(body) {
@@ -432,6 +483,9 @@ export class Hub extends EventEmitter {
       clearTimeout(this.retries.get(id));
       this.adapters.delete(id);
       await adapter.close();
+      if (adapter.forget && !(await adapter.forget().catch(() => false))) {
+        this.log('Alexa getrennt. Entferne „Rulla“ bitte auch bei Amazon unter „Inhalte und Geräte“', 'user');
+      }
     }
     this.data.sources = this.data.sources.filter((source) => source.id !== id);
     await this.changed();

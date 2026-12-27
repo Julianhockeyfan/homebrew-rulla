@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { AppError, notFound } from './errors.js';
 import { readServerSettings, updateServerSettings } from './settings.js';
+import { sceneUnlocks } from './util.js';
 
 // The car has a key of its own. It reaches only the routes below and never unlocks a door:
 // the key lies in the car and crosses the home network without TLS.
@@ -21,7 +22,6 @@ export async function ensureCarKey(dir) {
 export const dropCarKey = (dir) => updateServerSettings(dir, (settings) => delete settings.carKey);
 
 const unlocks = (patch) => patch !== null && typeof patch === 'object' && 'locked' in patch && patch.locked !== true;
-const allowedScene = (scene) => !scene.actions.some((action) => unlocks(action.patch));
 const refused = () => new AppError(403, 'car_unlock', 'Aufschließen geht nicht vom Auto aus.');
 
 export function carState(hub) {
@@ -41,7 +41,7 @@ export function carState(hub) {
     home: hub.data.home.name,
     demo: Boolean(hub.demoAdapter),
     devices,
-    scenes: hub.data.scenes.filter(allowedScene).map(({ id, name, icon }) => ({ id, name, icon })),
+    scenes: hub.data.scenes.filter((scene) => !sceneUnlocks(scene)).map(({ id, name, icon }) => ({ id, name, icon })),
   };
 }
 
@@ -53,7 +53,7 @@ function addLate(hub, name, message) {
 }
 
 const sceneError = (result) =>
-  result.ok ? null : new AppError(502, 'scene', result.failed.length === 1 ? 'Ein Gerät hat nicht reagiert.' : `${result.failed.length} Geräte haben nicht reagiert.`);
+  result.ok ? null : new AppError(502, 'scene', result.error ?? (result.failed.length === 1 ? 'Ein Gerät hat nicht reagiert.' : `${result.failed.length} Geräte haben nicht reagiert.`));
 
 // A slow lock or cover must not keep the car waiting: a later poll tells if it went wrong.
 async function settle(hub, name, work) {
@@ -79,7 +79,7 @@ export async function carSet(hub, id, patch) {
 export async function carScene(hub, id) {
   const scene = hub.findScene(id);
   if (!scene) throw notFound('Szene nicht gefunden.');
-  if (!allowedScene(scene)) throw refused();
+  if (sceneUnlocks(scene)) throw refused();
   await settle(hub, scene.name, hub.runScene(id).then((result) => {
     const error = sceneError(result);
     if (error) throw error;

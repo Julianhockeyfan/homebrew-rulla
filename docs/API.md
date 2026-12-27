@@ -25,7 +25,7 @@ sobald das Gerät den Wert meldet, bei einem Fehler oder nach 60 s.
 `id` ist `<sourceId>:<geräteId>`, in URLs immer `encodeURIComponent`.
 
 ```
-Scene      { id, name, icon, actions: [{ id: deviceId, patch }] }
+Scene      { id, name, icon, actions: [{ id: deviceId, patch }], say?, echo? }
              icon: sun | moon | film | door | cup | spark
 Automation { id, name, enabled, trigger, window?, actions[], lastRun }
   trigger  { type:"time", at:"07:00", days:[1..7] }            1 = Montag
@@ -54,7 +54,7 @@ Zugangsdaten verlassen den Server nie, auch nicht maskiert.
 | POST | /api/command | { text } | { ok, reply, actions } |
 | POST | /api/scenes | { name, icon, actions } | { scene } |
 | DELETE | /api/scenes/:id | | { ok } |
-| POST | /api/scenes/:id/run | | { ok, failed: [deviceId] } |
+| POST | /api/scenes/:id/run | | { ok, failed: [deviceId], error? } |
 | POST | /api/automations | Automation ohne id | { automation } |
 | PUT | /api/automations/:id | Automation, auch teilweise | { automation } |
 | DELETE | /api/automations/:id | | { ok } |
@@ -62,9 +62,14 @@ Zugangsdaten verlassen den Server nie, auch nicht maskiert.
 | POST | /api/suggestions/:id/accept | | { automation } |
 | DELETE | /api/suggestions/:id | | { ok } |
 | POST | /api/sources | { type, url, token? , username?, password? } | { source } |
+| POST | /api/sources/alexa/begin | | { url }: Anmeldeseite von Amazon |
+| POST | /api/sources/alexa/finish | { address } | { source } mit `echoes: [{ id, name, online }]` |
 | DELETE | /api/sources/:id | | { ok } |
 | POST | /api/sources/hue/pair | { url } | { source }, 409 `link_button` wenn der Knopf nicht gedrückt ist |
 | PATCH | /api/settings | { homeName?, lat?, lon?, demo? } | { home, demo } |
+
+`say` ist ein Satz für Alexa, `echo` die Kennung des Echos. Eine Szene braucht `actions`, `say` oder beides. Misslingt der Satz,
+enthält `failed` den Eintrag `alexa` und `error` den Grund.
 
 Quellen: `homeassistant` (url, token), `homebridge` (url, username, password; Config UI X),
 `hue` (url, token; v1-API), `shelly` (url; Gen1 und Gen2+). Verbindung wird vor dem Speichern geprüft.

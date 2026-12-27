@@ -7,6 +7,12 @@ export const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 export const fold = (text) =>
   String(text).toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
 
+// Sentences for Alexa that would open a door. An Alexa routine with a harmless name cannot be recognised.
+const OPENS = /aufschlie|aufsperr|entrieg|entsperr|unlock|(schlie|sperr).*\bauf\b(?! *\d)|(tuer|schloss).*(\bauf\b(?! *\d)|oeffne|aufmach)|(oeffne|aufmach|mach.* auf\b).*(tuer|schloss)|open.*(door|lock)/;
+
+export const sceneUnlocks = (scene) =>
+  scene.actions.some(({ patch }) => patch && 'locked' in patch && patch.locked !== true) || OPENS.test(fold(scene.say ?? ''));
+
 export function normalizeUrl(input) {
   let url;
   try {
