@@ -3,6 +3,9 @@ on:
   push:
     branches: [main]
   pull_request:
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -13,6 +16,7 @@ jobs:
         os: [macos-latest, ubuntu-latest]
         node: [20, 24]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -24,6 +28,7 @@ jobs:
           --test-reporter=./scripts/annotate.mjs --test-reporter-destination=stdout
   formula:
     runs-on: macos-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - name: Install from a local tap and run the formula test

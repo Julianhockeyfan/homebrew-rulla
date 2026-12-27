@@ -3,9 +3,10 @@ import { test } from 'node:test';
 import { HomeAssistantAdapter } from '../src/adapters/homeassistant.js';
 import { HomebridgeAdapter } from '../src/adapters/homebridge.js';
 import { ShellyAdapter } from '../src/adapters/shelly.js';
-import { fakeServer, until } from '../test-support/helpers.js';
+import { fakeServer, keepAlive, until } from '../test-support/helpers.js';
 
 const make = async (t, Adapter, url, extra = {}, deps = {}) => {
+  keepAlive(t);
   const adapter = new Adapter({ id: 's', url, ...extra }, { pollMs: 60000, ...deps });
   t.after(() => adapter.close());
   await adapter.connect();

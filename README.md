@@ -2,6 +2,8 @@
 
 Smart Home lokal steuern: im Browser, im Terminal oder in eigenen Worten. Rulla verbindet Home Assistant, Homebridge, Philips Hue und Shelly in einer Oberfläche. Es gibt keine Cloud, kein Konto und keine Fremdpakete.
 
+![Startseite: Kombi vor roter Holzwand, darunter Lampen, Heizung und Rollladen im Wohnzimmer](docs/bilder/zuhause.jpg)
+
 ## Installieren
 
 ```sh
@@ -12,6 +14,12 @@ brew services start rulla
 Dann <http://127.0.0.1:4663> öffnen. Beim ersten Start siehst du ein Beispielhaus. Es verschwindet, sobald du unter **Anschlüsse** dein erstes System verbindest.
 
 Ohne Homebrew, mit Node ab Version 20: `node bin/rulla.js serve --open`
+
+## Ansichten
+
+![Abläufe, Szenen und ein Vorschlag, den Rulla gemacht hat](docs/bilder/ablaeufe.jpg)
+
+<img src="docs/bilder/handy-start.jpg" alt="Startseite auf dem Handy, dunkle Ansicht" width="280"> <img src="docs/bilder/handy-geraete.jpg" alt="Geräte im Wohnzimmer auf dem Handy, dunkle Ansicht" width="280">
 
 ## Im Terminal
 

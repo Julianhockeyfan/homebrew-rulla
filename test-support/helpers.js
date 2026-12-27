@@ -38,3 +38,9 @@ export const until = async (check, ms = 3000) => {
     await new Promise((resolve) => setTimeout(resolve, 10));
   }
 };
+
+// Adapter timers do not keep the process alive, and Node 20 ends a test run once nothing else does.
+export const keepAlive = (t) => {
+  const timer = setInterval(() => {}, 1000);
+  t.after(() => clearInterval(timer));
+};
